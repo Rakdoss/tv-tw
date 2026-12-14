@@ -897,12 +897,143 @@
     })();
   }
 
+  // src/tv-app.js
+  var TOP = 20;
+  var ASKED = 30;
+  var LANGUAGES = ["ES", "EN"];
+  var CHAT_KEY = "starshot-display-chat";
+  var TICK_MS = 500;
+  var GIVE_UP_MS = 6e4;
+  var HIDE_CHAT = ["\uCC44\uD305\uCC3D \uC228\uAE30\uAE30", "\u1EA8n cu\u1ED9c tr\xF2 chuy\u1EC7n", "Ascunde chat", "Chat ausblenden", "Chat elrejt\xE9se", "Chat verbergen", "D\xF6lj chatt", "Hide chat", "Masquer le chat", "Nascondi chat", "Ocultar chat", "Piilota chat", "Skjul chat", "Skr\xFDt chat", "Skry\u0165 chat", "Sohbeti gizle", "Ukryj czat", "\u0391\u03C0\u03CC\u03BA\u03C1\u03C5\u03C8\u03B7 \u03C3\u03C5\u03BD\u03BF\u03BC\u03B9\u03BB\u03AF\u03B1\u03C2", "\u0421\u043A\u0440\u0438\u0432\u0430\u043D\u0435 \u043D\u0430 \u0447\u0430\u0442\u0430", "\u0421\u043A\u0440\u044B\u0442\u044C \u0447\u0430\u0442", "\u0E0B\u0E48\u0E2D\u0E19\u0E41\u0E0A\u0E17", "\u30C1\u30E3\u30C3\u30C8\u3092\u975E\u8868\u793A", "\u9690\u85CF\u804A\u5929", "\u96B1\u85CF\u804A\u5929"];
+  var SHOW_CHAT = ["\uCC44\uD305\uCC3D \uD45C\uC2DC\uD558\uAE30", "Afficher le chat", "Afi\u0219are chat", "Chat anzeigen", "Chat megjelen\xEDt\xE9se", "Chat tonen", "Exibir chat", "Hi\u1EC7n tr\xF2 chuy\u1EC7n", "Mostra chat", "Mostrar chat", "N\xE4yt\xE4 chat", "Poka\u017C czat", "Show chat", "Sohbeti g\xF6ster", "Vis chat", "Visa chatt", "Zobrazit chat", "Zobrazi\u0165 chat", "\u0395\u03BC\u03C6\u03AC\u03BD\u03B9\u03C3\u03B7 \u03C3\u03C5\u03BD\u03BF\u03BC\u03B9\u03BB\u03AF\u03B1\u03C2", "\u041E\u0442\u043E\u0431\u0440\u0430\u0437\u0438\u0442\u044C \u0447\u0430\u0442", "\u041F\u043E\u043A\u0430\u0437\u0432\u0430\u043D\u0435 \u043D\u0430 \u0447\u0430\u0442\u0430", "\u0E41\u0E2A\u0E14\u0E07\u0E41\u0E0A\u0E17", "\u30C1\u30E3\u30C3\u30C8\u3092\u8868\u793A", "\u663E\u793A\u804A\u5929", "\u986F\u793A\u804A\u5929"];
+  var NOT_CHANNELS = ["directory", "search", "settings", "login", "videos"];
+  function copy(a, b) {
+    return Object.assign({}, a, b);
+  }
+  function withBody(init, body) {
+    return copy(init, { body: JSON.stringify(body) });
+  }
+  function rewriteQuery(send, url, init) {
+    var body;
+    try {
+      body = JSON.parse(init.body);
+    } catch (e) {
+      return null;
+    }
+    if (!body || typeof body.query !== "string" || !body.variables) return null;
+    var vars = body.variables;
+    if (body.query.indexOf("games(first: $first") !== -1) {
+      var sorted = copy(vars, { options: copy(vars.options, { sort: "VIEWER_COUNT" }) });
+      return send(url, withBody(init, copy(body, { variables: sorted })));
+    }
+    if (!vars.gameAlias || vars.cursor || body.query.indexOf("streams(") === -1) return null;
+    var requests = LANGUAGES.map(function(language) {
+      var options = copy(vars.options, { sort: "VIEWER_COUNT", broadcasterLanguages: [language] });
+      var next = copy(body, { variables: copy(vars, { first: ASKED, options }) });
+      return send(url, withBody(init, next)).then(function(r) {
+        return r.json();
+      });
+    });
+    return Promise.all(requests).then(function(answers) {
+      var merged = answers[0];
+      var edges = [];
+      answers.forEach(function(a) {
+        edges = edges.concat(a.data.game.streams.edges.slice(0, TOP));
+      });
+      merged.data.game.streams = copy(merged.data.game.streams, { edges, pageInfo: { endCursor: null, hasNextPage: false } });
+      return new Response(JSON.stringify(merged), { status: 200, headers: { "Content-Type": "application/json" } });
+    }).catch(function() {
+      return send(url, init);
+    });
+  }
+  function installQueries() {
+    var send = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      if (input === "https://gql.twitch.tv/gql" && init && typeof init.body === "string") {
+        var changed = rewriteQuery(send, input, init);
+        if (changed) return changed;
+      }
+      return send(input, init);
+    };
+  }
+  function isChannel(path) {
+    var match = /^\/([a-zA-Z0-9_]+)\/?$/.exec(path);
+    return !!match && NOT_CHANNELS.indexOf(match[1]) === -1;
+  }
+  function hideChat() {
+    var buttons = document.querySelectorAll("button[aria-label]");
+    for (var i = 0; i < buttons.length; i++) {
+      var label = buttons[i].getAttribute("aria-label");
+      if (SHOW_CHAT.indexOf(label) !== -1) return true;
+      if (HIDE_CHAT.indexOf(label) !== -1) {
+        buttons[i].click();
+        return true;
+      }
+    }
+    return false;
+  }
+  function findPlayer(video) {
+    var key = Object.keys(video).filter(function(k) {
+      return k.indexOf("__reactFiber") === 0 || k.indexOf("__reactInternalInstance") === 0;
+    })[0];
+    for (var node = key && video[key]; node; node = node.return) {
+      var value = node.memoizedProps && node.memoizedProps.value;
+      if (value && typeof value.getQualities === "function" && typeof value.setQuality === "function") return value;
+    }
+    return null;
+  }
+  function bestQuality(video) {
+    var player = findPlayer(video);
+    var list = player ? player.getQualities().filter(function(q) {
+      return q.height > 0;
+    }) : [];
+    if (!list.length) return false;
+    list.sort(function(a, b) {
+      return b.height - a.height || (b.framerate || 0) - (a.framerate || 0) || (b.bitrate || 0) - (a.bitrate || 0);
+    });
+    player.setQuality(list[0]);
+    return true;
+  }
+  function watchChannels() {
+    var path = null;
+    var since = 0;
+    var chatDone = false;
+    var qualityDone = false;
+    setInterval(function() {
+      try {
+        var now = window.location.pathname;
+        if (now !== path) {
+          path = now;
+          since = Date.now();
+          chatDone = false;
+          qualityDone = false;
+        }
+        if (!isChannel(now)) return;
+        var waiting = Date.now() - since < GIVE_UP_MS;
+        if (!chatDone && waiting) chatDone = hideChat();
+        var video = document.querySelector("video");
+        if (!qualityDone && video) qualityDone = bestQuality(video);
+      } catch (e) {
+        console.log("[tv-app]", e && e.message);
+      }
+    }, TICK_MS);
+  }
+  function installTvApp() {
+    try {
+      window.localStorage.setItem(CHAT_KEY, "false");
+    } catch (e) {
+    }
+    installQueries();
+    watchChannels();
+  }
+
   // src/main.js
   if (window.top === window && window.location && window.location.hostname === "samsung.tv.twitch.tv" && !window.__tzTwitch) {
-    window.__tzTwitch = "1.0.3";
+    window.__tzTwitch = "1.1.0";
     installPolyfills();
     installBackShim();
     startAdblock();
+    installTvApp();
   }
 })();
 /*! @license MIT

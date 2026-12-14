@@ -1,7 +1,7 @@
 {
   "name": "tv-tw",
   "appName": "Twitch (ad-free)",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Twitch sin anuncios en directo para Samsung TV antiguas (Tizen 5.0, TizenBrew)",
   "packageType": "mods",
   "websiteURL": "https://samsung.tv.twitch.tv/",
