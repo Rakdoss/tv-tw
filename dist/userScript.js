@@ -186,7 +186,7 @@
     (function() {
       "use strict";
       if (window.__twitchSinAnuncios) return;
-      window.__twitchSinAnuncios = "1.0.2";
+      window.__twitchSinAnuncios = "1.0.3";
       var PREFIJO = "[Twitch sin anuncios]";
       var CLIENTE_TV = "ue6666qo983tsx6so1t0vnawi233wa";
       var HASH_TOKEN = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9";
@@ -205,6 +205,7 @@
       var SENALES = ["stitched-ad", "twitch-stitched", "EXT-X-CUE-OUT", "twitch-maf-ad"];
       var CADUCA_FALLO_MS = 2e4;
       var CADUCA_MAESTRA_MS = 8 * 60 * 1e3;
+      var PLAZO_MS = 5e3;
       var fetchReal = window.fetch.bind(window);
       var DISPOSITIVO = hexAleatorio(16);
       var CONSULTA_COPIABLE = [
@@ -443,12 +444,26 @@
           enAnuncio: false
         };
       }
+      function conPlazo(promesa) {
+        return new Promise(function(bien, mal) {
+          var reloj = setTimeout(function() {
+            mal(new Error("sin respuesta"));
+          }, PLAZO_MS);
+          promesa.then(function(v) {
+            clearTimeout(reloj);
+            bien(v);
+          }, function(e) {
+            clearTimeout(reloj);
+            mal(e);
+          });
+        });
+      }
       function textoDe(url) {
-        return fetchReal(url, { credentials: "omit" }).then(function(r) {
+        return conPlazo(fetchReal(url, { credentials: "omit" }).then(function(r) {
           return r.text().then(function(t) {
             return { status: r.status, texto: t, url: r.url || url };
           });
-        });
+        }));
       }
       function token(canal, reserva) {
         var cab = { "Client-Id": cabecerasGql["client-id"] || CLIENTE_TV, "Content-Type": "text/plain;charset=UTF-8", "X-Device-Id": DISPOSITIVO };
@@ -457,13 +472,13 @@
           variables: { isLive: true, login: canal, isVod: false, vodID: "", playerType: reserva.tipo, platform: reserva.plataforma },
           extensions: { persistedQuery: { version: 1, sha256Hash: HASH_TOKEN } }
         };
-        return fetchReal("https://gql.twitch.tv/gql", { method: "POST", headers: cab, body: JSON.stringify(cuerpo) }).then(function(r) {
+        return conPlazo(fetchReal("https://gql.twitch.tv/gql", { method: "POST", headers: cab, body: JSON.stringify(cuerpo) }).then(function(r) {
           return r.json();
         }).then(function(d) {
           var t = d && d.data && d.data.streamPlaybackAccessToken || d && d.streamPlaybackAccessToken;
           if (!t) throw new Error("sin token (" + JSON.stringify(d && d.errors || d).slice(0, 120) + ")");
           return t;
-        });
+        }));
       }
       function consultaReserva(canal, reserva, t) {
         var app = new URLSearchParams(canal.consulta);
@@ -681,6 +696,7 @@
             });
           }, function(e) {
             log("la reserva", canal.fuente, "falla:", e.message);
+            canal.fallos[canal.fuente] = Date.now();
             canal.fuente = null;
             return mediaVista(url, info);
           });
@@ -883,7 +899,7 @@
 
   // src/main.js
   if (window.top === window && window.location && window.location.hostname === "samsung.tv.twitch.tv" && !window.__tzTwitch) {
-    window.__tzTwitch = "1.0.2";
+    window.__tzTwitch = "1.0.3";
     installPolyfills();
     installBackShim();
     startAdblock();
@@ -897,4 +913,5 @@
  * startAdblock(); backup tokens are requested signed out (no Authorization or Client-Integrity, own random
  * X-Device-Id) with a fresh usher query, as ryanbr's vaft BackupTokensSignedOut; backups keyed by type/platform,
  * reordered (site/web, site/ios, popout, mobile_web, embed, autoplay), prewarmed and fetched in parallel.
+ * 1.0.3: every request of the blocker gives up after 5 s, so a hung one cannot freeze the picture.
  */

@@ -11,7 +11,7 @@ TizenBrew → Module Manager → Add → `Rakdoss/tv-tw@main`, y abrir «Twitch 
 Si el módulo no arranca: instalar `reserva/twitch-reserva.wgt` con Apps2Samsung (archivo propio). Es [la app de fgl27](https://github.com/fgl27/smarttv-twitch) (GPL-3.0) con el proxy de anuncios cambiado a `eu.luminous.dev` (ver `reserva/cambios.patch`). El vídeo pasa por ese servidor, que es de terceros.
 
 ## Probado
-En Chrome de escritorio simulando la tele: directo a 1080p y cambio a una fuente limpia con un anuncio simulado. **Sin probar** en Chromium 63 ni en una tele; la app de reserva no se ha abierto aún.
+En una Tizen 5.0 (versión 1.0.2): arranca y en un primer minuto de directo no salió ningún anuncio. La versión 1.0.3 está probada en Chrome de escritorio simulando la tele (1080p, cambio de fuente con un anuncio simulado). La app de reserva no se ha abierto aún.
 
 ## Créditos y licencias
 Módulo: [fdjfnd222dd/twitch-tizenbrew](https://github.com/fdjfnd222dd/twitch-tizenbrew), que incluye [Riscooo/twitch-sin-anuncios](https://github.com/Riscooo/twitch-sin-anuncios), con la técnica de [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) (MIT, ver `LICENSE`). App de reserva: GPL-3.0 (licencia dentro del `.wgt`).
