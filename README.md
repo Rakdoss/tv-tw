@@ -1,0 +1,17 @@
+# Twitch sin anuncios (Samsung TV antiguas)
+
+Módulo de [TizenBrew](https://github.com/reisxd/TizenBrew) que abre la app web de Twitch para teles (<https://samsung.tv.twitch.tv>) y evita los anuncios de los directos. Pensado para Tizen 5.0 (Chromium 63).
+
+Cuando la lista de vídeo trae un anuncio, se pide la misma emisión como otro tipo de reproductor; si ninguna viene limpia, se quitan los trozos de anuncio. No usa servidores intermedios. Solo directos.
+
+## Instalar
+TizenBrew → Module Manager → Add → `Rakdoss/tv-tw@main`, y abrir «Twitch (ad-free)».
+
+## App de reserva
+Si el módulo no arranca: instalar `reserva/twitch-reserva.wgt` con Apps2Samsung (archivo propio). Es [la app de fgl27](https://github.com/fgl27/smarttv-twitch) (GPL-3.0) con el proxy de anuncios cambiado a `eu.luminous.dev` (ver `reserva/cambios.patch`). El vídeo pasa por ese servidor, que es de terceros.
+
+## Probado
+En Chrome de escritorio simulando la tele: directo a 1080p y cambio a una fuente limpia con un anuncio simulado. **Sin probar** en Chromium 63 ni en una tele; la app de reserva no se ha abierto aún.
+
+## Créditos y licencias
+Módulo: [fdjfnd222dd/twitch-tizenbrew](https://github.com/fdjfnd222dd/twitch-tizenbrew), que incluye [Riscooo/twitch-sin-anuncios](https://github.com/Riscooo/twitch-sin-anuncios), con la técnica de [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) (MIT, ver `LICENSE`). App de reserva: GPL-3.0 (licencia dentro del `.wgt`).

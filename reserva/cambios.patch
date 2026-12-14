@@ -1,0 +1,28 @@
+diff --git a/app/specific/Play.js b/app/specific/Play.js
+index 33022537..9993d869 100644
+--- a/app/specific/Play.js
++++ b/app/specific/Play.js
+@@ -105,8 +105,8 @@ var Play_UserLiveFeedPressed = false;
+ var Play_base_kraken_headers_Array = [];
+ 
+ var Play_base_parameters = 'reassignments_supported=true&playlist_include_framerate=true&allow_source=true&fast_bread=true&cdm=wv&p=%d';
+-var Play_live_ttv_lol_links = 'https://api.ttv.lol/playlist/';
+-var ttv_lol_headers = [['X-Donate-To', 'https://ttv.lol/donate']];
++var Play_live_ttv_lol_links = 'https://eu.luminous.dev/playlist/';
++var ttv_lol_headers = [];
+ 
+ var use_proxy;
+ var purple_proxy = 'https://jupter.ga/hls/v2/channel/';
+diff --git a/app/specific/Settings.js b/app/specific/Settings.js
+index 2dd91630..070002d2 100644
+--- a/app/specific/Settings.js
++++ b/app/specific/Settings.js
+@@ -175,7 +175,7 @@ var Settings_value = {
+     ttv_lolProxy: {
+         //Migrated to dialog
+         values: ['no', 'yes'],
+-        defaultValue: 1
++        defaultValue: 2
+     },
+     proxy_timeout: {
+         //Migrated to dialog
